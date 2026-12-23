@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.1
+
+- Never save an unconfirmed rule as Confirmed when the rule status column is named `Status` instead of
+  `Rule status`. Only `Confirmed` and `Approved` in that column count as Confirmed. Any other value, such as
+  `Observed`, `Draft` or a blank, counts as `Question` in `index.json`, `ID-MAP.md` and the totals, with a warning.
+  **Re-sharding can change such rules from Confirmed to Question.**
+
 ## 0.3.0
 
 - **Rule status.** A rules table can have `Rule status` and `Code` columns. Statuses are `Observed`, `Confirmed`,

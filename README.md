@@ -147,6 +147,9 @@ have a `Rule status` column, and a `Code` column for the code location:
 A rules table without a `Rule status` column counts as Confirmed. If the column is there but a value is blank or
 unknown, the rule counts as `Question` and the script warns you.
 
+If a rules table has a column named just `Status`, only rules marked `Confirmed` or `Approved` count as Confirmed.
+Any other value, such as `Draft` or a blank, counts as `Question`, and the script asks you to rename the column.
+
 `index.json` has `format_version`, `source`, `shards`, `ids` and `undefined`. Each entry in `ids` looks like this:
 
 ```json

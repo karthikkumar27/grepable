@@ -182,9 +182,27 @@ class RuleStatus(ShardCase):
             self.shard(f"## A\n\n| Rule ID | Rule | {name} |\n|---|---|---|\n| LN-01 | x | Observed |\n", "--force")
             self.assertEqual(self.records()["LN-01"]["status"], "Observed", name)
 
-    def test_status_column_with_the_wrong_name_warns(self):
-        out = self.shard("## A\n\n| Rule ID | Rule | Status |\n|---|---|---|\n| LN-01 | x | Observed |\n| LN-02 | x | Draft |\n")
-        self.assertEqual(re.findall(r"RULE STATUS (\S+)", out), ["LN-01"])
+    def status_table(self, *values):
+        return "| Rule ID | Rule | Status |\n|---|---|---|\n" + "".join(
+            f"| LN-{n:02} | x | {v} |\n" for n, v in enumerate(values, 1))
+
+    def test_status_column_with_the_wrong_name_never_confirms_an_unconfirmed_rule(self):
+        out = self.shard("## A\n\n" + self.status_table(
+            "**observed**", "Question", "Rejected", "", "Draft", "Confirmed", "Approved"))
+        self.assertEqual([r["status"] for r in self.records().values()], ["Question"] * 5 + ["Confirmed"] * 2)
+        self.assertEqual(re.findall(r"RULE STATUS (\S+)", out), [f"LN-{n:02}" for n in range(1, 7)])
+        self.assertIn("Rules: 2 Confirmed, 5 Question", out)
+        self.assertRegex(self.read("ID-MAP.md").replace("\r", ""), r"(?m)^\| LN-01 \|.*\| Question \|$")
+        self.assertIn("2 Confirmed, 5 Question", self.read("INDEX.md"))
+
+    def test_status_column_with_other_words_confirms_only_approved_rules(self):
+        self.shard("## A\n\n" + self.status_table("Approved", "Draft", "Decision pending", "Deferred P1", ""))
+        self.assertEqual([r["status"] for r in self.records().values()], ["Confirmed"] + ["Question"] * 4)
+
+    def test_status_column_outside_a_rules_table_is_ignored(self):
+        out = self.shard("## A\n\n| Code | Meaning | Status |\n|---|---|---|\n| BLK-001 | x | Draft |\n")
+        self.assertIsNone(self.records()["BLK-001"]["status"])
+        self.assertNotIn("RULE STATUS", out)
 
     def test_json_record(self):
         self.shard(STATUS_SPEC)
