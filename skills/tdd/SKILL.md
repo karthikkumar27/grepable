@@ -33,7 +33,8 @@ section around it.
 **Rule status.** A rules table may have a `Rule status` column (shown per rule in `ID-MAP.md`). Only
 `Confirmed` rules are requirements. `Observed` and `Question` rules are open, and so is a blank or unknown
 status. `Rejected` describes behaviour the code should not have. A rule with no rule
-status (plain prose, or a table without that column) counts as Confirmed. Prose and acceptance criteria that restate a rule take that rule's status. If one ID
+status (plain prose, or a table without that column) counts as Confirmed, unless `ID-MAP.md` shows another
+status for it. Prose and acceptance criteria that restate a rule take that rule's status. If one ID
 is defined twice with different statuses, treat it as open.
 
 ## Steps

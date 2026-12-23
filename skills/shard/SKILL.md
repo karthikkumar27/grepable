@@ -69,7 +69,7 @@ markers show repo-relative paths.
    - Number of shards, IDs defined, lossless PASS.
    - How many rules have each status (the `Rules:` line). Only Confirmed rules are requirements.
    - `RULE STATUS` lines: a blank or unknown status (treated as Question), or a column named `Status` that
-     should be `Rule status`. Fix these in the source, but never choose a status yourself.
+     should be `Rule status` (its unconfirmed rules are treated as Question). Fix these in the source, but never choose a status yourself.
    - Spec defects found:
      - Duplicate IDs.
      - "Referenced but never defined" IDs from `ID-MAP.md`. Split these into (a) IDs owned by another

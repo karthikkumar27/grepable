@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.1
+
+- Never save an unconfirmed rule as Confirmed when the rule status column is named `Status` instead of
+  `Rule status`. `Observed`, `Question`, `Rejected`, blank and unknown values in that column now count as
+  `Question` in `index.json`, `ID-MAP.md` and the totals. The warning to rename the column stays.
+
 ## 0.3.0
 
 - **Rule status.** A rules table can have `Rule status` and `Code` columns. Statuses are `Observed`, `Confirmed`,

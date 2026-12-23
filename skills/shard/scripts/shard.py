@@ -10,7 +10,9 @@ What it does
 - Writes INDEX.md (section map), ID-MAP.md (every ID -> shard file:line) and
   index.json (the same data for programs).
 - Reads each rule's status from a "Rule status" table column. With no such column a
-  rule counts as Confirmed; a blank or unknown value counts as Question.
+  rule counts as Confirmed; a blank or unknown value counts as Question. If the column
+  is named just "Status" but holds rule statuses, only rules marked Confirmed or Approved
+  count as Confirmed; the rest count as Question.
 - An ID is "defined" where it appears in a heading or as the FIRST cell of a
   table row. Everywhere else it is a reference.
 - Reports duplicate definitions and IDs referenced but never defined.
@@ -101,16 +103,25 @@ def header_names(header):
     return ["rule status" if n.startswith("rule status") else n for n in names]
 
 
-def rule_info(rid, line, header):
-    """(status, code locations, warning). Status is None for an ID that is not a rule."""
+def plain_status(line, header):
+    """Value of a column named just "Status", which may be a misnamed "Rule status" column."""
+    return dict(zip(header_names(header), split_row(line))).get("status", "").strip("*` ").capitalize()
+
+
+def rule_info(rid, line, header, misnamed):
+    """(status, code locations, warning). Status is None for an ID that is not a rule.
+    misnamed: the table has a "Status" column that holds rule statuses."""
     names = header_names(header)
     row = dict(zip(names, split_row(line)))
     if "rule status" not in names:
         if "rule id" not in names[:1] and not re.search(r"\.R\d+$", rid):
             return None, [], None
-        plain = row.get("status", "").strip("*` ").capitalize()
-        return "Confirmed", [], (f"column is named 'Status', so {plain} is ignored; rename it to 'Rule status'"
-                                 if plain in RULE_STATUSES else None)
+        plain = plain_status(line, header)
+        if not misnamed or plain == "Approved":
+            return "Confirmed", [], None
+        status = "Confirmed" if plain == "Confirmed" else "Question"
+        return status, [], (f"column is named 'Status', so {plain or 'a blank'} is treated as {status}; "
+                            "rename it to 'Rule status'")
     value = row.get("rule status", "").strip("*` ")
     code = [c.strip("` ") for c in re.split(r",|<br\s*/?>", row.get("code", ""))]
     code = [c for c in code if c.lower() not in ("", "none", "-", "—")]
@@ -275,18 +286,22 @@ def main():
         text = re.sub(r"^#+\s*", "", text)
         return re.sub(re.escape(rid) + r"\s*[:\-–—]?\s*", "", text, count=1)
 
+    # tables whose "Status" column holds rule statuses; rows of one table share one header list
+    misnamed = {id(h) for li, h in header_at.items()
+                if "rule status" not in header_names(h) and plain_status(lines[li], h) in RULE_STATUSES}
     records, status_warnings = [], []
     for rid, locs in defs.items():
         for li in locs:
             sh = shards[owner[li]]
-            status, code, warning = rule_info(rid, lines[li], header_at[li])
+            status, code, warning = rule_info(rid, lines[li], header_at[li], id(header_at[li]) in misnamed)
             if warning:
                 status_warnings.append(f"  RULE STATUS {rid} (L{li+1}): {warning}")
             records.append(dict(id=rid, text=def_text(rid, li), status=status, source_line=li + 1,
                                 shard=sh["file"], shard_line=li - sh["s"] + 2, code=code))
     counts = Counter(r["status"] for r in records if r["status"])
     status_summary = ", ".join(f"{counts[s]} {s}" for s in RULE_STATUSES if counts[s])
-    has_status = any("rule status" in header_names(header_at[li]) for locs in defs.values() for li in locs)
+    has_status = bool(status_warnings) or any(
+        "rule status" in header_names(header_at[li]) for locs in defs.values() for li in locs)
 
     dups = {r: l for r, l in defs.items() if len(l) > 1}
     undefined = [r for r in refs if r not in defs]

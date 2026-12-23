@@ -182,9 +182,24 @@ class RuleStatus(ShardCase):
             self.shard(f"## A\n\n| Rule ID | Rule | {name} |\n|---|---|---|\n| LN-01 | x | Observed |\n", "--force")
             self.assertEqual(self.records()["LN-01"]["status"], "Observed", name)
 
-    def test_status_column_with_the_wrong_name_warns(self):
-        out = self.shard("## A\n\n| Rule ID | Rule | Status |\n|---|---|---|\n| LN-01 | x | Observed |\n| LN-02 | x | Draft |\n")
-        self.assertEqual(re.findall(r"RULE STATUS (\S+)", out), ["LN-01"])
+    def status_table(self, *values):
+        return "| Rule ID | Rule | Status |\n|---|---|---|\n" + "".join(
+            f"| LN-{n:02} | x | {v} |\n" for n, v in enumerate(values, 1))
+
+    def test_status_column_with_the_wrong_name_never_confirms_an_unconfirmed_rule(self):
+        out = self.shard("## A\n\n" + self.status_table(
+            "**observed**", "Question", "Rejected", "", "Draft", "Confirmed", "Approved"))
+        self.assertEqual([r["status"] for r in self.records().values()], ["Question"] * 5 + ["Confirmed"] * 2)
+        self.assertEqual(re.findall(r"RULE STATUS (\S+)", out), [f"LN-{n:02}" for n in range(1, 7)])
+        self.assertIn("Rules: 2 Confirmed, 5 Question", out)
+        self.assertRegex(self.read("ID-MAP.md").replace("\r", ""), r"(?m)^\| LN-01 \|.*\| Question \|$")
+        self.assertIn("2 Confirmed, 5 Question", self.read("INDEX.md"))
+
+    def test_ordinary_status_column_is_not_a_rule_status(self):
+        misnamed = "| Rule ID | Rule | Status |\n|---|---|---|\n| RSV-01 | x | Observed |\n"
+        out = self.shard("## A\n\n" + self.status_table("Approved", "", "Deferred P1") + "\n" + misnamed)
+        self.assertEqual([r["status"] for r in self.records().values()], ["Confirmed"] * 3 + ["Question"])
+        self.assertEqual(re.findall(r"RULE STATUS (\S+)", out), ["RSV-01"])
 
     def test_json_record(self):
         self.shard(STATUS_SPEC)

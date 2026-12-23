@@ -18,7 +18,7 @@ Spec shards: docs/fsd/
 - An ID that is not in `ID-MAP.md` does not exist in the spec. Never invent one, and never infer a code from a neighbouring number.
 
 ### Rule status
-Only `Confirmed` rules are requirements. A rule with no rule status (plain prose, or a table without a `Rule status` column) counts as Confirmed.
+Only `Confirmed` rules are requirements. A rule with no rule status (plain prose, or a table without a `Rule status` column) counts as Confirmed, unless `ID-MAP.md` shows another status for it.
 - `Observed` (the code does this, nobody has agreed it is intended) and `Question`: not buildable. Ask.
 - `Rejected`: the code does this but should not. Report it as a defect.
 - Existing code can suggest an `Observed` rule, but never a requirement. Only a named person can confirm a rule; never change a status yourself.
