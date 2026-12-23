@@ -11,6 +11,9 @@ HOW TO USE THIS TEMPLATE
 - Write IDs out in full. Never `BLK-002 / 003`; write `BLK-002`, `BLK-003` on separate rows.
 - Copy business wording verbatim from the source. Rewording is where meaning drifts.
 - Anything the source does not say goes in Open questions, never in a rule.
+- FSD written from existing code: start every rule as `Observed` or `Question`, and give its code location in
+  the Code column (`path:L<start>-L<end>`; separate several with commas). Write acceptance criteria only
+  for Confirmed rules. FSD written by people: use `Confirmed`, or remove the Rule status and Code columns.
 - Delete these comments when done.
 -->
 
@@ -55,6 +58,17 @@ HOW TO USE THIS TEMPLATE
 
 **Status values.** `Approved` (buildable) · `Draft` (do not build) · `Decision pending` (not buildable; linked to a Q) · `Deferred P1/P2` (do not build).
 
+**Rule status values.** Separate from the requirement status above. Each atomic rule has one, so that an FSD written from existing code does not turn bugs into requirements.
+
+| Status | Meaning | Counts as a requirement |
+|---|---|---|
+| `Observed` | The code does this; nobody has agreed it is intended | No |
+| `Confirmed` | A named person agreed it is intended | Yes |
+| `Question` | Unclear or looks wrong; needs an answer | No |
+| `Rejected` | The code does this, but it should not | No; report it as a defect |
+
+A rules table with no `Rule status` column counts as Confirmed. If the column is there, every row needs a value: a blank or unknown value counts as `Question`.
+
 **Origin values.** `table` (ID existed in source) · `prose` (rule extracted from source paragraph; new ID, needs owner confirmation).
 
 ## 02 Glossary
@@ -98,9 +112,9 @@ A blank cell is **NOT IN SPEC**, not "no". Raise a Q for it.
 
 **Rules**
 
-| Rule ID | Rule (verbatim or exact) | Source |
-|---|---|---|
-| <AREA>-NN.R1 | <one testable rule> | L<n> |
+| Rule ID | Rule (verbatim or exact) | Rule status | Code | Source |
+|---|---|---|---|---|
+| <AREA>-NN.R1 | <one testable rule> | Observed / Confirmed / Question / Rejected | `<path>:L<start>-L<end>` or none | L<n> or none |
 
 **Acceptance criteria (verbatim)**
 
@@ -120,9 +134,9 @@ A blank cell is **NOT IN SPEC**, not "no". Raise a Q for it.
 
 ### <GRP> — <Rule group title> (prose, v<X.Y>, <ADR>)
 
-| Rule ID | Rule (verbatim) | Parent | Source |
-|---|---|---|---|
-| <GRP>-01 | <one sentence from source> | <ID or —> | L<n> |
+| Rule ID | Rule (verbatim) | Parent | Rule status | Code | Source |
+|---|---|---|---|---|---|
+| <GRP>-01 | <one sentence from source> | <ID or —> | Observed / Confirmed / Question / Rejected | `<path>:L<start>-L<end>` or none | L<n> or none |
 
 ## 80 Codes registry
 

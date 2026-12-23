@@ -7,7 +7,9 @@ description: Split a large FSD, PRD or SRS markdown spec into indexed section fi
 
 Splits one large spec (FSD, PRD, SRS) into one file per section, plus:
 - `INDEX.md`: section map (what each file covers, IDs defined, line ranges, open-item count).
-- `ID-MAP.md`: every requirement ID / rule / code / decision / question -> shard `file:line` and source line.
+- `ID-MAP.md`: every requirement ID / rule / code / decision / question -> shard `file:line` and source line, plus the
+  rule status when the spec has a `Rule status` column.
+- `index.json`: the same data for programs, with a `format_version`.
 
 Every shard starts with `<!-- source: <path>:L<start>-L<end> -->`, so citations trace back to the original.
 The script is deterministic: it never rewrites or summarises spec text. It copies byte ranges and
@@ -65,6 +67,9 @@ markers show repo-relative paths.
 
 5. **Report to the user** (short):
    - Number of shards, IDs defined, lossless PASS.
+   - How many rules have each status (the `Rules:` line). Only Confirmed rules are requirements.
+   - `RULE STATUS` lines: a blank or unknown status (treated as Question), or a column named `Status` that
+     should be `Rule status`. Fix these in the source, but never choose a status yourself.
    - Spec defects found:
      - Duplicate IDs.
      - "Referenced but never defined" IDs from `ID-MAP.md`. Split these into (a) IDs owned by another

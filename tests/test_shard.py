@@ -1,4 +1,5 @@
 """Run with: python -m unittest discover tests"""
+import json
 import os
 import re
 import subprocess
@@ -134,6 +135,88 @@ class Output(ShardCase):
         start = time.time()
         self.assertIn("IDs defined: 24000", self.shard(text))
         self.assertLess(time.time() - start, 10)  # about 20 s before the fix, about 2 s after
+
+
+STATUS_SPEC = """## Articles
+
+| Rule ID | Rule | Rule status | Code | Source |
+|--|--|--|--|--|
+| `ART-01.R1` | One | Confirmed | `src/a.ts:L1-L2`, `src/b.ts:L3` | L1 |
+| ART-01.R2 | A \\| B | **observed** | `src/a.ts:L9` | none |
+| ART-01.R3 | Three | | none | none |
+| ART-01.R4 | Four | Confirmd | — | none |
+| ART-01.R5 | Five | Rejected | | none |
+
+## Plain
+
+| Rule ID | Rule | Source |
+|---|---|---|
+| RSV-01 | No status column | L1 |
+
+| Code | Meaning |
+|---|---|
+| BLK-001 | Not a rule |
+
+### LN-01 — A requirement
+"""
+
+
+class RuleStatus(ShardCase):
+    def records(self):
+        return {r["id"]: r for r in json.loads(self.read("index.json"))["ids"]}
+
+    def test_status_of_each_id(self):
+        self.shard(STATUS_SPEC)
+        self.assertEqual({k: r["status"] for k, r in self.records().items()}, {
+            "ART-01.R1": "Confirmed", "ART-01.R2": "Observed", "ART-01.R3": "Question",
+            "ART-01.R4": "Question", "ART-01.R5": "Rejected", "RSV-01": "Confirmed",
+            "BLK-001": None, "LN-01": None})
+
+    def test_blank_and_misspelt_status_warn(self):
+        out = self.shard(STATUS_SPEC)
+        self.assertEqual(re.findall(r"RULE STATUS (\S+) \(L(\d+)\)", out), [("ART-01.R3", "7"), ("ART-01.R4", "8")])
+        self.assertIn("Rules: 2 Confirmed, 1 Observed, 2 Question, 1 Rejected", out)
+
+    def test_status_header_variants(self):
+        for name in ("RULE STATUS", "**Rule status**", "Rule-status (code)"):
+            self.shard(f"## A\n\n| Rule ID | Rule | {name} |\n|---|---|---|\n| LN-01 | x | Observed |\n", "--force")
+            self.assertEqual(self.records()["LN-01"]["status"], "Observed", name)
+
+    def test_status_column_with_the_wrong_name_warns(self):
+        out = self.shard("## A\n\n| Rule ID | Rule | Status |\n|---|---|---|\n| LN-01 | x | Observed |\n| LN-02 | x | Draft |\n")
+        self.assertEqual(re.findall(r"RULE STATUS (\S+)", out), ["LN-01"])
+
+    def test_json_record(self):
+        self.shard(STATUS_SPEC)
+        data = json.loads(self.read("index.json"))
+        self.assertEqual(data["format_version"], 1)
+        self.assertEqual([s["file"] for s in data["shards"]], self.shard_files())
+        self.assertEqual(self.records()["ART-01.R1"], {
+            "id": "ART-01.R1", "text": "One", "status": "Confirmed", "source_line": 5,
+            "shard": "00-articles.md", "shard_line": 6, "code": ["src/a.ts:L1-L2", "src/b.ts:L3"]})
+        self.assertEqual(self.records()["ART-01.R2"]["text"], "A | B")
+        self.assertEqual(self.records()["ART-01.R3"]["code"], [])
+
+    def test_json_text_is_not_truncated(self):
+        self.shard("## A\n\n| Rule ID | Rule |\n|---|---|\n| LN-01 | " + "long " * 50 + "|\n")
+        self.assertEqual(self.records()["LN-01"]["text"], ("long " * 50).strip())
+
+    def test_markdown_index_shows_status(self):
+        self.shard(STATUS_SPEC)
+        self.assertRegex(self.read("ID-MAP.md").replace("\r", ""), r"(?m)^\| ART-01\.R2 \| A / B \|.*\| L6 \| Observed \|$")
+        self.assertIn("2 Confirmed, 1 Observed, 2 Question, 1 Rejected", self.read("INDEX.md"))
+
+    def test_spec_without_status_column_keeps_its_markdown_format(self):
+        self.shard(rules("LN-01"))
+        self.assertIn("| LN-01 | text | `00-rules.md:6` | L5 |\n", self.read("ID-MAP.md").replace("\r", ""))
+        self.assertNotIn("status", self.read("INDEX.md").lower())
+
+    def test_force_replaces_own_json_but_not_another(self):
+        self.shard(rules("LN-01"))
+        self.shard(rules("LN-01"), "--force")
+        self.write("out/index.json", "{}")
+        self.assertIn("index.json", self.shard(rules("LN-01"), "--force", ok=False))
+        self.assertEqual(self.read("index.json"), "{}")
 
 
 if __name__ == "__main__":
