@@ -92,7 +92,7 @@ section around it.
 
 ## Coverage ledger (multi-section runs)
 When the scope is more than one section, keep `docs/spec-coverage.md` (outside the shards folder, because
-re-sharding deletes files there). Keep one row per section: the section, mode (gap-check or full), rules
+re-sharding stops when it finds other files there). Keep one row per section: the section, mode (gap-check or full), rules
 inventoried, TEST / NOT TESTABLE / DEFERRED / OPEN counts, test file, and date. Below the table, list
 every DEFERRED rule with its target section and every open question. At the start of a run, read the
 ledger and continue from the first unfinished section. Pick up the DEFERRED rules when their section comes.

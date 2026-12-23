@@ -124,6 +124,8 @@ one section (~18 KB) instead of the whole document.
   - **Referenced but never defined**: IDs owned by another document, or that exist only in prose.
   - **Shorthand ranges** such as `BLK-002 / 003`, where a search for `BLK-003` finds nothing. The script
     expands these and marks them in `ID-MAP.md`.
+  - **Near misses**: a heading or table cell that looks like an ID, such as `REQ_FUNC_9`, but matches no
+    pattern. The script warns instead of skipping it silently.
   - **Open items**: sections still containing `TBD` or `Decision pending` are flagged ⚠.
 
 ### Usage
@@ -139,8 +141,8 @@ python3 skills/shard/scripts/shard.py docs/original-requirement.md --discover
 
 # 2. Dry run: check shard sizes, lossless PASS, duplicates
 python3 skills/shard/scripts/shard.py docs/original-requirement.md docs/fsd --dry-run \
-  --id-pattern '(?<![\w-])[A-Z]{1,5}-\d{1,4}(?:\.R\d+)?(?![\w-])' \
-  --id-pattern '(?<![\w-])AC-[A-Z]{1,5}-\d{1,4}-\d{1,3}(?![\w-])' \
+  --id-pattern '(?<![\w-])(?!AC-[A-Z])[A-Z][A-Z0-9]{0,11}(?:-[A-Z][A-Z0-9]{0,11}){0,3}-\d{1,6}(?:\.R\d+)?(?![\w-])' \
+  --id-pattern '(?<![\w-])AC-[A-Z][A-Z0-9]{0,11}(?:-[A-Z][A-Z0-9]{0,11}){0,3}-\d{1,6}-\d{1,3}(?![\w-])' \
   --id-pattern '(?<![\w-])[DJQ]\d{1,2}(?![\w-])'
 
 # 3. Write (add --force to replace previously generated shards)
@@ -151,11 +153,11 @@ python3 skills/shard/scripts/shard.py docs/original-requirement.md docs/fsd   # 
 |---|---|---|
 | `--level` | `2` | Heading level to split at |
 | `--max-lines` | `800` | Re-split larger sections at the next heading level |
-| `--id-pattern` | `AREA-NN`, `AREA-NN.Rn`, `AC-AREA-NN-n` | Regex for IDs; repeatable; replaces the defaults |
+| `--id-pattern` | `AREA-NN`, `REQ-FUNC-NNN`, `AREA-NN.Rn`, `AC-AREA-NN-n` | Regex for IDs; repeatable; replaces the defaults |
 | `--flag-pattern` | `Decision pending\|TBD\|TODO\|NOT IN SPEC` | Open-item markers counted as ⚠ |
 | `--discover` | | Print candidate ID families and exit |
 | `--dry-run` | | Report only; write nothing |
-| `--force` | | Delete existing `.md` files in the output folder before writing |
+| `--force` | | Replace previously generated files. Stops, deleting nothing, if the folder holds any other `.md` file |
 
 **Re-run whenever the source spec changes.** Stale shards are worse than none.
 
@@ -193,8 +195,8 @@ with per-ID coverage and a verdict: *Matches spec*, *Matches spec with gaps* or 
 ## What the script touches
 
 - **Reads** only the source file you pass. The source is never modified.
-- **Writes** only into the output folder you pass. With `--force` it first deletes the `.md` files in that
-  folder, and only there.
+- **Writes** only into the output folder you pass. With `--force` it first deletes the files it
+  generated earlier in that folder. If it finds any other `.md` file there, it stops and lists it.
 - **No network, no dependencies.** Python 3.8+, standard library only.
 
 ## Templates (optional)
@@ -212,4 +214,4 @@ with per-ID coverage and a verdict: *Matches spec*, *Matches spec with gaps* or 
 
 ## License
 
-[MIT](LICENSE). Review the script before running it on your own repository. It is about 300 lines.
+[MIT](LICENSE). Review the script before running it on your own repository. It is about 350 lines.

@@ -37,13 +37,14 @@ markers show repo-relative paths.
    `python3 <skill-dir>/scripts/shard.py <source> --discover`
    Read the candidate families (e.g. `LN-NN`, `BLK-NNN`, `DNN`/`JNN`/`QNN` as table first cells).
 
-2. **Choose ID patterns.** Default patterns cover `AREA-NN`, `CODE-NNN`, `AREA-NN.Rn` and `AC-AREA-NN-n`.
+2. **Choose ID patterns.** Default patterns cover `AREA-NN`, `CODE-NNN`, multi-part IDs such as
+   `REQ-FUNC-001`, `AREA-NN.Rn` and `AC-AREA-NN-n`.
    If the doc also uses bare-letter IDs (D1, J5, Q6), add a pattern for them. Always keep the
    `(?<![\w-])…(?![\w-])` boundaries so `AC-LN-01-1` is not also counted as `LN-01`.
    Typical full set:
    ```
-   --id-pattern '(?<![\w-])[A-Z]{1,5}-\d{1,4}(?:\.R\d+)?(?![\w-])'
-   --id-pattern '(?<![\w-])AC-[A-Z]{1,5}-\d{1,4}-\d{1,3}(?![\w-])'
+   --id-pattern '(?<![\w-])(?!AC-[A-Z])[A-Z][A-Z0-9]{0,11}(?:-[A-Z][A-Z0-9]{0,11}){0,3}-\d{1,6}(?:\.R\d+)?(?![\w-])'
+   --id-pattern '(?<![\w-])AC-[A-Z][A-Z0-9]{0,11}(?:-[A-Z][A-Z0-9]{0,11}){0,3}-\d{1,6}-\d{1,3}(?![\w-])'
    --id-pattern '(?<![\w-])[DJQ]\d{1,2}(?![\w-])'
    ```
    (Passing any `--id-pattern` replaces the defaults, so pass all of them.)
@@ -53,11 +54,14 @@ markers show repo-relative paths.
      If the section uses bold pseudo-headings instead of `###`, it cannot be split further; tell the user
      and suggest converting those to `###` headings in the source.
    - `Lossless check: PASS`. If FAIL, stop and report; do not write.
+   - `NEAR MISS` lines: a heading or first table cell looks like an ID (`REQ_FUNC_9`, `LN-01a`) but no pattern
+     matches it, so it is not indexed. Add a pattern if it is a real ID.
+   - `code fence ... is never closed`: everything after that line is ignored. Report it; do not write.
    - Duplicate definitions: report them; they are real spec defects (two places define one ID).
 
 4. **Write.** Re-run without `--dry-run`. Add `--force` only when the shards folder already holds generated
-   shards from this script (it deletes the old `.md` files there first). If it contains
-   hand-written files, stop and ask before using `--force`.
+   shards from this script. It deletes only the files it generated. If it finds any other `.md` file it
+   stops, lists them and changes nothing; tell the user and ask where those files should go.
 
 5. **Report to the user** (short):
    - Number of shards, IDs defined, lossless PASS.
