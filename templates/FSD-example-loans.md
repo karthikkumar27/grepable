@@ -49,10 +49,10 @@ A member borrows a book that a neighbour lists, returns it by hand, and can rese
 
 **Rules**
 
-| Rule ID | Rule (exact) | Source |
-|---|---|---|
-| LN-01.R1 | Only a book with status Available can be requested. | L114 |
-| LN-01.R2 | A request the lender has not answered within 48 hours expires. | L114 |
+| Rule ID | Rule (exact) | Rule status | Code | Source |
+|---|---|---|---|---|
+| LN-01.R1 | Only a book with status Available can be requested. | Confirmed | none | L114 |
+| LN-01.R2 | A request the lender has not answered within 48 hours expires. | Confirmed | none | L114 |
 
 **Acceptance criteria (verbatim)**
 
@@ -97,11 +97,11 @@ A member borrows a book that a neighbour lists, returns it by hand, and can rese
 
 **Rules**
 
-| Rule ID | Rule (exact) | Source |
-|---|---|---|
-| LN-03.R1 | A loan is due 14 days after hand-over. | L118 |
-| LN-03.R2 | A loan can be renewed once, for 7 days. | L118 |
-| LN-03.R3 | A loan cannot be renewed while the book has a reservation. | L118 |
+| Rule ID | Rule (exact) | Rule status | Code | Source |
+|---|---|---|---|---|
+| LN-03.R1 | A loan is due 14 days after hand-over. | Confirmed | none | L118 |
+| LN-03.R2 | A loan can be renewed once, for 7 days. | Confirmed | none | L118 |
+| LN-03.R3 | A loan cannot be renewed while the book has a reservation. | Confirmed | none | L118 |
 
 **Acceptance criteria (verbatim)**
 
@@ -146,16 +146,17 @@ A member borrows a book that a neighbour lists, returns it by hand, and can rese
 
 ### RSV — Reservations (prose, v2.3)
 
-| Rule ID | Rule (verbatim) | Parent | Source |
-|---|---|---|---|
-| RSV-01 | A member can reserve a book that is out on loan. | — | L131 |
-| RSV-02 | Reservations form a queue in the order they were made (D2). | D2 | L131 |
-| RSV-03 | A reserved book cannot be renewed by the current borrower (LN-03). | LN-03 | L132 |
-| RSV-04 | A book holds at most 5 reservations. | — | L132 |
-| RSV-05 | When the book is returned, the first member in the queue has 48 hours to request it, otherwise the offer passes to the next member. | LN-04 | L133 |
-| RSV-06 | A member can cancel their own reservation at any time. | — | L134 |
+| Rule ID | Rule (verbatim) | Parent | Rule status | Code | Source |
+|---|---|---|---|---|---|
+| RSV-01 | A member can reserve a book that is out on loan. | — | Confirmed | none | L131 |
+| RSV-02 | Reservations form a queue in the order they were made (D2). | D2 | Confirmed | none | L131 |
+| RSV-03 | A reserved book cannot be renewed by the current borrower (LN-03). | LN-03 | Confirmed | none | L132 |
+| RSV-04 | A book holds at most 5 reservations. | — | Confirmed | none | L132 |
+| RSV-05 | When the book is returned, the first member in the queue has 48 hours to request it, otherwise the offer passes to the next member. | LN-04 | Confirmed | none | L133 |
+| RSV-06 | A member can cancel their own reservation at any time. | — | Confirmed | none | L134 |
+| RSV-07 | A member can cancel a reservation made by another member. | — | Question | `src/reservations/reservation.service.ts:L88-L96` | none |
 
-**Not covered by source** → Q8 (6th reservation), Q9 (who else may cancel)
+**Not covered by source** → Q8 (6th reservation), Q9 (who else may cancel; RSV-07 was found only in the code, so it is not a requirement until Q9 is answered)
 
 ## 80 Codes registry (Loans)
 

@@ -5,7 +5,8 @@ Spec source: docs/original-requirement.md
 Spec shards: docs/fsd/
 
 - `docs/fsd/INDEX.md`: map of every spec section. **Start here.** Never read a whole spec file blindly.
-- `docs/fsd/ID-MAP.md`: every requirement ID, rule ID, code, decision (D), journey (J) and open question (Q), with the shard `file:line` where it is defined.
+- `docs/fsd/ID-MAP.md`: every requirement ID, rule ID, code, decision (D), journey (J) and open question (Q), with the shard `file:line` where it is defined, and its rule status if the spec uses one.
+- `docs/fsd/index.json`: the same index for programs.
 - `docs/fsd/*.md`: spec sections, one topic per file. **Generated** by the `grepable:shard` skill (`scripts/shard.py`) from the source below. Never edit shards; edit the source and re-shard.
 - `docs/original-requirement.md`: business source of truth.
 - Line 1 of every shard is `<!-- source: docs/original-requirement.md:L<start>-L<end> -->`. Shard line N = source line start + N − 2.
@@ -15,6 +16,12 @@ Spec shards: docs/fsd/
 - Requirements: `<AREA>-NN` (e.g. `LN-03`, `LN-05`). Atomic rules: `<AREA>-NN.Rn` or `<GRP>-NN` (e.g. `RSV-04`). Acceptance: `AC-<ID>-n`.
 - Codes: `<CODE>-NNN` (e.g. `BLK-001`, `BLK-002`). Decisions `D<n>`, journeys `J<n>`, open questions `Q<n>`, TSD decisions `ADR-NNN`.
 - An ID that is not in `ID-MAP.md` does not exist in the spec. Never invent one, and never infer a code from a neighbouring number.
+
+### Rule status
+Only `Confirmed` rules are requirements. A rule with no rule status (plain prose, or a table without a `Rule status` column) counts as Confirmed.
+- `Observed` (the code does this, nobody has agreed it is intended) and `Question`: not buildable. Ask.
+- `Rejected`: the code does this but should not. Report it as a defect.
+- Existing code can suggest an `Observed` rule, but never a requirement. Only a named person can confirm a rule; never change a status yourself.
 
 ### Reading protocol
 1. Open `INDEX.md` and pick the section(s) relevant to the task. Sections with a ⚠ count contain `Decision pending` / `TBD` / `NOT IN SPEC` items, which are not buildable.

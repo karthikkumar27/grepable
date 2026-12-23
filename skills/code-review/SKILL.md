@@ -29,6 +29,12 @@ shards, grep the source for the ID or term and read the whole section around it.
 - Without IDs: `docs/original-requirement.md:L103`. From a shard, source line = marker start + shard
   line − 2. If the spec has no IDs at all, say so once and suggest adding them; then proceed with lines.
 
+**Rule status.** A rules table may have a `Rule status` column (shown per rule in `ID-MAP.md`). Only
+`Confirmed` rules are requirements. `Observed` and `Question` rules are open, and so is a blank or unknown
+status. `Rejected` describes behaviour the code should not have. A rule with no rule
+status (plain prose, or a table without that column) counts as Confirmed. Prose and acceptance criteria that restate a rule take that rule's status. If one ID
+is defined twice with different statuses, treat it as open.
+
 ## Steps
 
 1. **What to review.** Use the target the user gives (PR, branch, commit, files). Otherwise review the
@@ -44,11 +50,12 @@ shards, grep the source for the ID or term and read the whole section around it.
 
    | Type | Meaning |
    |---|---|
-   | **MISMATCH** | Code contradicts the spec (a different limit, code, message, rule or permission). |
+   | **MISMATCH** | Code contradicts a Confirmed rule or other spec text (a different limit, code, message, rule or permission). |
+   | **REJECTED** | Code still does something a `Rejected` rule describes. Report it as a defect. |
    | **UNSPECIFIED** | Observable behaviour with no spec citation: an invented default, limit, fallback, message or rule. |
-   | **MISSING** | An in-scope rule or acceptance criterion that the change does not implement. |
-   | **UNTESTED** | Implemented, but no test exercises that rule or criterion. |
-   | **OPEN ITEM** | Code built on a spec item marked `Decision pending`, `TBD` or `NOT IN SPEC`. |
+   | **MISSING** | An in-scope Confirmed rule or acceptance criterion that the change does not implement. |
+   | **UNTESTED** | Implemented, but no test exercises that Confirmed rule or criterion. |
+   | **OPEN ITEM** | Code built on a spec item marked `Decision pending`, `TBD` or `NOT IN SPEC`, or on a rule with status `Observed` or `Question`. |
 
    Only report what you can show: quote the spec text verbatim and point at the code line. If the spec is
    ambiguous, report it as a question, not as a defect in the code.
@@ -60,11 +67,13 @@ shards, grep the source for the ID or term and read the whole section around it.
 
    Then:
    - **Coverage**: each in-scope spec ID with ✅ implemented and tested / ⚠ untested / ❌ missing.
+     List `Observed` and `Question` rules as open, not as missing.
    - **Questions for the spec owner**: ambiguities and gaps found while reviewing.
    - **Verdict**: *Matches spec*, *Matches spec with gaps* or *Does not match spec*.
 
 ## Don't
 - Don't report style, naming, performance or security issues here unless the spec states the rule.
 - Don't treat existing code as the spec. If old code and the spec disagree, it is a MISMATCH.
+  An `Observed` rule only records what the code does, so never report a MISMATCH against it.
 - Don't fix the code unless the user asks. This skill reviews.
 - Don't edit the requirement document or the shards.

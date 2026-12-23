@@ -30,6 +30,12 @@ section around it.
 - Without IDs: `docs/original-requirement.md:L103`. From a shard, source line = marker start + shard
   line − 2. If the spec has no IDs at all, say so once and suggest adding them; then proceed with lines.
 
+**Rule status.** A rules table may have a `Rule status` column (shown per rule in `ID-MAP.md`). Only
+`Confirmed` rules are requirements. `Observed` and `Question` rules are open, and so is a blank or unknown
+status. `Rejected` describes behaviour the code should not have. A rule with no rule
+status (plain prose, or a table without that column) counts as Confirmed. Prose and acceptance criteria that restate a rule take that rule's status. If one ID
+is defined twice with different statuses, treat it as open.
+
 ## Steps
 
 1. **Scope and mode.**
@@ -49,7 +55,10 @@ section around it.
    | **TEST** | Observable behaviour the code can be tested for |
    | **NOT TESTABLE** | Operator instructions, setup steps or absence claims with no code path (give the reason) |
    | **DEFERRED** | Depends on a later section; name it (e.g. "→ §10"). It stays open in the ledger |
-   | **OPEN** | Marked `Decision pending`, `TBD` or `NOT IN SPEC`, or ambiguous. Becomes a question |
+   | **OPEN** | Marked `Decision pending`, `TBD` or `NOT IN SPEC`, ambiguous, or a rule with status `Observed` or `Question`. Becomes a question |
+   | **REJECTED** | A rule with status `Rejected`. Never a requirement test; report it as a defect if the code still does it |
+
+   Only Confirmed rules can be **TEST**.
 
    Before moving on, re-read the section line by line against the inventory. Every normative line must
    appear in it.
@@ -87,20 +96,20 @@ section around it.
    |---|---|---|---|
 
    Status is one of: red→green, conforms (verified can fail), not testable (reason), deferred (→ §N),
-   open. Then list the NOT IN SPEC questions, open items and conflicts for the spec owner. Update the
+   open, rejected (defect if the code still does it). Then list the NOT IN SPEC questions, open items and conflicts for the spec owner. Update the
    ledger.
 
 ## Coverage ledger (multi-section runs)
 When the scope is more than one section, keep `docs/spec-coverage.md` (outside the shards folder, because
-re-sharding deletes files there). Keep one row per section: the section, mode (gap-check or full), rules
-inventoried, TEST / NOT TESTABLE / DEFERRED / OPEN counts, test file, and date. Below the table, list
+re-sharding stops when it finds other files there). Keep one row per section: the section, mode (gap-check or full), rules
+inventoried, TEST / NOT TESTABLE / DEFERRED / OPEN / REJECTED counts, test file, and date. Below the table, list
 every DEFERRED rule with its target section and every open question. At the start of a run, read the
 ledger and continue from the first unfinished section. Pick up the DEFERRED rules when their section comes.
 
 ## Don't
 - Don't write a test whose expected value you cannot cite. A plausible default is an invented requirement.
 - Don't assert existing code behaviour (messages, formats, fallbacks) that the spec does not state.
-  Existing code is not the spec.
+  Existing code is not the spec, and neither is an `Observed` rule written from it.
 - Don't infer a rule from a hint ("git-ignored" does not mean "optional"). Make it OPEN and ask.
 - Don't cite shard lines. Cite the source.
 - Don't edit the requirement document or the shards.
