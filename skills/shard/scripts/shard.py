@@ -11,8 +11,8 @@ What it does
   index.json (the same data for programs).
 - Reads each rule's status from a "Rule status" table column. With no such column a
   rule counts as Confirmed; a blank or unknown value counts as Question. If the column
-  is named just "Status" but holds rule statuses, only rules marked Confirmed or Approved
-  count as Confirmed; the rest count as Question.
+  is named just "Status", only rules marked Confirmed or Approved count as Confirmed;
+  the rest count as Question.
 - An ID is "defined" where it appears in a heading or as the FIRST cell of a
   table row. Everywhere else it is a reference.
 - Reports duplicate definitions and IDs referenced but never defined.
@@ -103,21 +103,15 @@ def header_names(header):
     return ["rule status" if n.startswith("rule status") else n for n in names]
 
 
-def plain_status(line, header):
-    """Value of a column named just "Status", which may be a misnamed "Rule status" column."""
-    return dict(zip(header_names(header), split_row(line))).get("status", "").strip("*` ").capitalize()
-
-
-def rule_info(rid, line, header, misnamed):
-    """(status, code locations, warning). Status is None for an ID that is not a rule.
-    misnamed: the table has a "Status" column that holds rule statuses."""
+def rule_info(rid, line, header):
+    """(status, code locations, warning). Status is None for an ID that is not a rule."""
     names = header_names(header)
     row = dict(zip(names, split_row(line)))
     if "rule status" not in names:
         if "rule id" not in names[:1] and not re.search(r"\.R\d+$", rid):
             return None, [], None
-        plain = plain_status(line, header)
-        if not misnamed or plain == "Approved":
+        plain = row.get("status", "").strip("*` ").capitalize()
+        if "status" not in names or plain == "Approved":
             return "Confirmed", [], None
         status = "Confirmed" if plain == "Confirmed" else "Question"
         return status, [], (f"column is named 'Status', so {plain or 'a blank'} is treated as {status}; "
@@ -286,14 +280,11 @@ def main():
         text = re.sub(r"^#+\s*", "", text)
         return re.sub(re.escape(rid) + r"\s*[:\-–—]?\s*", "", text, count=1)
 
-    # tables whose "Status" column holds rule statuses; rows of one table share one header list
-    misnamed = {id(h) for li, h in header_at.items()
-                if "rule status" not in header_names(h) and plain_status(lines[li], h) in RULE_STATUSES}
     records, status_warnings = [], []
     for rid, locs in defs.items():
         for li in locs:
             sh = shards[owner[li]]
-            status, code, warning = rule_info(rid, lines[li], header_at[li], id(header_at[li]) in misnamed)
+            status, code, warning = rule_info(rid, lines[li], header_at[li])
             if warning:
                 status_warnings.append(f"  RULE STATUS {rid} (L{li+1}): {warning}")
             records.append(dict(id=rid, text=def_text(rid, li), status=status, source_line=li + 1,

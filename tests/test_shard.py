@@ -195,11 +195,14 @@ class RuleStatus(ShardCase):
         self.assertRegex(self.read("ID-MAP.md").replace("\r", ""), r"(?m)^\| LN-01 \|.*\| Question \|$")
         self.assertIn("2 Confirmed, 5 Question", self.read("INDEX.md"))
 
-    def test_ordinary_status_column_is_not_a_rule_status(self):
-        misnamed = "| Rule ID | Rule | Status |\n|---|---|---|\n| RSV-01 | x | Observed |\n"
-        out = self.shard("## A\n\n" + self.status_table("Approved", "", "Deferred P1") + "\n" + misnamed)
-        self.assertEqual([r["status"] for r in self.records().values()], ["Confirmed"] * 3 + ["Question"])
-        self.assertEqual(re.findall(r"RULE STATUS (\S+)", out), ["RSV-01"])
+    def test_status_column_with_other_words_confirms_only_approved_rules(self):
+        self.shard("## A\n\n" + self.status_table("Approved", "Draft", "Decision pending", "Deferred P1", ""))
+        self.assertEqual([r["status"] for r in self.records().values()], ["Confirmed"] + ["Question"] * 4)
+
+    def test_status_column_outside_a_rules_table_is_ignored(self):
+        out = self.shard("## A\n\n| Code | Meaning | Status |\n|---|---|---|\n| BLK-001 | x | Draft |\n")
+        self.assertIsNone(self.records()["BLK-001"]["status"])
+        self.assertNotIn("RULE STATUS", out)
 
     def test_json_record(self):
         self.shard(STATUS_SPEC)
